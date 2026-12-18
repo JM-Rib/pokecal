@@ -146,8 +146,14 @@ jobs:
 
           Otherwise implement and validate the change, then write:
             .copilot/out/title.txt  a one-line pull request title
+<<<<<<< HEAD
             .copilot/out/body.md    the pull request body, following .github/pull_request_template.md
                                     and containing "Closes #$ISSUE_NUMBER" in the linked-issue section
+=======
+            .copilot/out/body.md    the pull request body, following .github/pull_request_template.md,
+                                    containing "Closes #$ISSUE_NUMBER" in the linked-issue section and
+                                    a complete "Review map" section as described in that template
+>>>>>>> template/master
           and run:
             printf pr-created > .copilot/out/outcome
           and stop.
@@ -197,7 +203,14 @@ jobs:
           git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$branch"
 
           grep -qi "closes #$ISSUE_NUMBER" "$out/body.md" || printf '\n\nCloses #%s\n' "$ISSUE_NUMBER" >> "$out/body.md"
+<<<<<<< HEAD
           gh pr create --base "$DEFAULT_BRANCH" --head "$branch" --title "$(head -n1 "$out/title.txt")" --body-file "$out/body.md"
+=======
+          # agent-done marks the PR as processed, so owner comments on it get Copilot replies.
+          gh label create agent-done --color 0E8A16 --description "Copilot processed the latest owner feedback" --force
+          gh pr create --base "$DEFAULT_BRANCH" --head "$branch" --title "$(head -n1 "$out/title.txt")" \
+            --body-file "$out/body.md" --label agent-done
+>>>>>>> template/master
           gh issue edit "$ISSUE_NUMBER" --remove-label agent-working
 
       - name: Return uncompleted issue to the queue
