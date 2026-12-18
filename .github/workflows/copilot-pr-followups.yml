@@ -3,14 +3,11 @@ name: Address PR review feedback
 on:
   pull_request:
     types: [labeled]
-<<<<<<< HEAD
-=======
   # Owner comments on a processed PR get a read-only explanation, without any label change.
   issue_comment:
     types: [created]
   pull_request_review_comment:
     types: [created]
->>>>>>> template/master
   workflow_dispatch:
     inputs:
       pr_number:
@@ -32,40 +29,23 @@ env:
 
 jobs:
   select:
-<<<<<<< HEAD
-    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'agent-ready'
-=======
     if: >-
       github.event_name == 'workflow_dispatch'
       || github.event.label.name == 'agent-ready'
       || (github.event.comment.author_association == 'OWNER'
           && (github.event_name == 'pull_request_review_comment'
               || (github.event_name == 'issue_comment' && github.event.issue.pull_request)))
->>>>>>> template/master
     runs-on: ubuntu-latest
     outputs:
       prs: ${{ steps.select.outputs.prs }}
     steps:
-<<<<<<< HEAD
-      # A PR is eligible when it is open, labeled agent-ready, and the repository owner
-      # submitted a review / review comment / comment newer than this workflow's last marker.
-=======
       # A PR is eligible when it is open, labeled agent-ready (or agent-done for comment triggers),
       # and the repository owner submitted a review / review comment / comment newer than this
       # workflow's last marker.
->>>>>>> template/master
       - name: Find agent-ready PRs with new owner feedback
         id: select
         env:
           GH_TOKEN: ${{ github.token }}
-<<<<<<< HEAD
-          PR_NUMBER: ${{ inputs.pr_number || github.event.pull_request.number }}
-        run: |
-          if [ -n "$PR_NUMBER" ]; then
-            candidates="$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER" --jq '
-              select(.state == "open" and .head.repo.full_name == .base.repo.full_name
-                and ([.labels[].name] | index("agent-ready"))) | .number')"
-=======
           PR_NUMBER: ${{ inputs.pr_number || github.event.pull_request.number || github.event.issue.number }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
@@ -78,7 +58,6 @@ jobs:
             candidates="$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER" --jq "
               select(.state == \"open\" and .head.repo.full_name == .base.repo.full_name
                 and ([.labels[].name] | $label_test)) | .number")"
->>>>>>> template/master
             if [ -z "$candidates" ]; then
               echo "::error::PR #$PR_NUMBER must be open, labeled agent-ready and not from a fork."
               exit 1
@@ -155,10 +134,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ matrix.pr }}
-<<<<<<< HEAD
-=======
           EVENT_NAME: ${{ github.event_name }}
->>>>>>> template/master
         run: |
           mkdir -p .copilot/out
           echo ".copilot/" >> .git/info/exclude
@@ -168,19 +144,12 @@ jobs:
           echo "$branch" > .copilot/branch
 
           # The owner's latest effective review decides whether code may be changed.
-<<<<<<< HEAD
-          gh api --paginate "repos/$GH_REPO/pulls/$PR/reviews" --jq '
-            .[] | select(.author_association == "OWNER" and (.state | IN("APPROVED","CHANGES_REQUESTED","COMMENTED")))
-            | [.submitted_at, .state] | @tsv' | sort | tail -n1 | cut -f2 > .copilot/review_state
-          if [ "$(cat .copilot/review_state)" = "CHANGES_REQUESTED" ]; then
-=======
           # Comment triggers never change code: they only ask for explanations.
           gh api --paginate "repos/$GH_REPO/pulls/$PR/reviews" --jq '
             .[] | select(.author_association == "OWNER" and (.state | IN("APPROVED","CHANGES_REQUESTED","COMMENTED")))
             | [.submitted_at, .state] | @tsv' | sort | tail -n1 | cut -f2 > .copilot/review_state
           if [ "$EVENT_NAME" != "issue_comment" ] && [ "$EVENT_NAME" != "pull_request_review_comment" ] \
             && [ "$(cat .copilot/review_state)" = "CHANGES_REQUESTED" ]; then
->>>>>>> template/master
             echo code > .copilot/mode
           else
             echo discuss > .copilot/mode
@@ -227,15 +196,9 @@ jobs:
           unless the owner asked. Skip praise, answered questions and remarks already resolved in
           the diff. Leave your changes uncommitted."
           else
-<<<<<<< HEAD
-            part1="Part 1 - READ-ONLY. The owner did not request changes (approved or only commented),
-          so you must NOT modify any file in the working tree, even if remarks suggest code
-          changes. Do not run formatters or anything that writes to tracked files. Use the
-=======
             part1="Part 1 - READ-ONLY. The owner did not request changes (approved, only commented, or
           asked a question), so you must NOT modify any file in the working tree, even if remarks
           suggest code changes. Do not run formatters or anything that writes to tracked files. Use the
->>>>>>> template/master
           code only to answer the owner's questions accurately."
           fi
           cat > .copilot/prompt.md <<EOF
